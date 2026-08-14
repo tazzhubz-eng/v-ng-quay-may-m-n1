@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>TAZz Hub — Vòng Quay May Mắn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0E1024; --bg-panel:#171A38; --bg-panel-2:#1E2247; --border:#2E3266;
+    --accent:#7C5CFF; --accent-2:#FFB020; --text:#F5F3FF; --text-muted:#9195C4;
+    --font-display:'Baloo 2', sans-serif; --font-body:'Be Vietnam Pro', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body {
+    min-height:100vh; overflow-x:hidden;
+    background:
+      radial-gradient(circle at 18% -8%, rgba(124,92,255,0.35), transparent 45%),
+      radial-gradient(circle at 88% 108%, rgba(255,176,32,0.22), transparent 45%),
+      var(--bg);
+    color:var(--text); font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+  h1,h2,h3 { font-family:var(--font-display); margin:0; }
+  .hidden { display:none !important; }
+  button, input { font-family:var(--font-body); }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--accent-2); outline-offset:2px; }
+
+  /* ---------- Loading overlay ---------- */
+  .overlay {
+    position:fixed; inset:0; z-index:100;
+    background:rgba(14,16,36,0.94);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    backdrop-filter:blur(6px);
+  }
+  .spinner {
+    width:52px; height:52px; border-radius:50%;
+    border:5px solid rgba(255,255,255,0.15); border-top-color:var(--accent-2);
+    animation:spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #loadingText { color:var(--text-muted); font-size:14px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    font-family:var(--font-display); font-weight:700; border:none; border-radius:14px;
+    padding:12px 22px; cursor:pointer; font-size:15px; letter-spacing:.3px;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease, opacity .15s ease;
+  }
+  .btn:active { transform:translateY(1px) scale(.98); }
+  .btn-primary { background:linear-gradient(135deg, var(--accent), #6547e0); color:#fff; box-shadow:0 6px 18px rgba(124,92,255,.4); }
+  .btn-primary:hover { box-shadow:0 8px 22px rgba(124,92,255,.55); }
+  .btn-ghost { background:rgba(255,255,255,.06); color:var(--text); border:1.5px solid var(--border); }
+  .btn-ghost:hover { background:rgba(255,255,255,.12); }
+  .btn-block { width:100%; }
+  .btn-sm { padding:8px 14px; font-size:13px; }
+
+  /* ---------- Auth screen ---------- */
+  .auth-card {
+    max-width:400px; margin:8vh auto 0; background:var(--bg-panel);
+    border:1.5px solid var(--border); border-radius:24px; padding:36px 30px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+  }
+  .brand { text-align:center; margin-bottom:28px; }
+  .brand-icon { font-size:44px; display:block; margin-bottom:6px; filter:drop-shadow(0 4px 12px rgba(124,92,255,.5)); }
+  .brand h1 { font-size:28px; color:var(--text); letter-spacing:.5px; }
+  .brand-sub { margin:4px 0 0; color:var(--accent-2); font-weight:600; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; }
+  .field { display:block; margin-bottom:16px; }
+  .field span { display:block; font-size:13px; color:var(--text-muted); margin-bottom:6px; font-weight:600; }
+  .field input {
+    width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border);
+    background:var(--bg-panel-2); color:var(--text); font-size:15px;
+  }
+  .field input:focus { outline:none; border-color:var(--accent); }
+  .field-error { color:#FF6B6B; font-size:13px; margin:-6px 0 14px; }
+  .auth-hint { text-align:center; font-size:12.5px; color:var(--text-muted); margin-top:18px; }
+
+  /* ---------- Topbar ---------- */
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; max-width:960px; margin:0 auto; }
+  .user-chip { display:flex; align-items:center; gap:10px; }
+  .user-avatar {
+    width:40px; height:40px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#fff; font-family:var(--font-display);
+  }
+  .user-avatar.admin { background:linear-gradient(135deg,#2E3266,#171A38); }
+  .user-chip strong { display:block; font-size:14.5px; }
+  .user-chip small { color:var(--text-muted); font-size:12px; }
+
+  /* ---------- Wheel ---------- */
+  .wheel-stage { display:flex; flex-direction:column; align-items:center; padding:10px 16px 8px; }
+  .wheel-wrap { position:relative; width:min(84vw, 380px); aspect-ratio:1/1; margin:10px 0 22px; }
+  .wheel-wrap::before {
+    content:''; position:absolute; inset:-16px; border-radius:50%;
+    background:repeating-conic-gradient(var(--accent-2) 0deg 5deg, transparent 5deg 16deg);
+    opacity:.5;
+  }
+  .wheel-wrap::after {
+    content:''; position:absolute; inset:-4px; border-radius:50%;
+    border:10px solid var(--bg-panel); box-shadow:0 0 0 2px var(--border), 0 20px 50px rgba(0,0,0,.5);
+  }
+  .wheel-svg { position:relative; width:100%; height:100%; display:block; z-index:2; transform-origin:50% 50%; filter:drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
+  .wheel-pointer { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:32px; color:var(--accent-2); z-index:5; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  .spin-btn {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:78px; height:78px; border-radius:50%; z-index:6;
+    background:linear-gradient(135deg, var(--accent), #6547e0);
+    color:#fff; border:4px solid var(--bg-panel);
+    font-family:var(--font-display); font-weight:800; font-size:14px; letter-spacing:1px;
+    cursor:pointer; box-shadow:0 8px 20px rgba(124,92,255,.5);
+    animation:pulseBtn 2.2s ease-in-out infinite;
+  }
+  .spin-btn:disabled { opacity:.55; cursor:default; animation:none; }
+  @keyframes pulseBtn { 0%,100%{box-shadow:0 8px 20px rgba(124,92,255,.5);} 50%{box-shadow:0 8px 30px rgba(124,92,255,.9);} }
+  .wheel-wrap-sm { width:min(70vw, 300px); margin:6px auto 10px; }
+  .wheel-empty { text-align:center; color:var(--text-muted); font-size:14px; max-width:280px; margin:0 auto 20px; }
+
+  /* ---------- Result toast ---------- */
+  .result-toast {
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:12px; background:var(--bg-panel);
+    border:1.5px solid var(--accent-2); border-radius:18px; padding:14px 18px; max-width:90vw;
+    box-shadow:0 16px 40px rgba(0,0,0,.5); animation:toastIn .4s cubic-bezier(.2,.9,.3,1.3); z-index:40;
+  }
+  @keyframes toastIn { from{opacity:0; transform:translateX(-50%) translateY(20px);} to{opacity:1; transform:translateX(-50%) translateY(0);} }
+  .result-toast strong { display:block; color:var(--accent-2); font-size:15px; }
+  .result-toast p { margin:2px 0 0; font-size:14px; }
+  #resultEmoji { font-size:26px; }
+  .result-close { background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer; margin-left:6px; }
+
+  /* ---------- History ---------- */
+  .history-panel { max-width:420px; margin:0 auto 40px; padding:0 20px; }
+  .history-toggle { width:100%; background:none; border:none; color:var(--text-muted); font-size:13.5px; padding:8px 0; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .history-list { list-style:none; padding:0; margin:8px 0 0; max-height:200px; overflow-y:auto; }
+  .history-list li { display:flex; justify-content:space-between; padding:8px 12px; background:var(--bg-panel); border-radius:10px; margin-bottom:6px; font-size:13.5px; }
+  .history-list li time { color:var(--text-muted); font-size:12px; }
+  .history-list li.empty { justify-content:center; color:var(--text-muted); }
+
+  /* ---------- Admin ---------- */
+  .admin-tabs { display:flex; gap:8px; max-width:960px; margin:0 auto; padding:0 24px 16px; flex-wrap:wrap; }
+  .admin-tab { background:var(--bg-panel); border:1.5px solid var(--border); color:var(--text-muted); padding:10px 16px; border-radius:12px; font-weight:600; font-size:13.5px; cursor:pointer; }
+  .admin-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .admin-panel { max-width:960px; margin:0 auto; padding:0 24px 60px; }
+  .admin-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:28px; }
+  @media (max-width:760px) { .admin-grid { grid-template-columns:1fr; } }
+  .admin-col h3 { font-size:15px; margin-bottom:12px; color:var(--text); }
+  .segment-form { display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .segment-form input { flex:1; min-width:120px; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-panel-2); color:var(--text); }
+  .segment-form input:focus { outline:none; border-color:var(--accent); }
+  .prob-summary { font-size:13px; color:var(--text-muted); margin:6px 0 16px; }
+  .prob-summary strong { color:var(--text); }
+  .prob-note { color:var(--accent-2); }
+  .prob-ok { color:#34D399; }
+  .segment-list { display:flex; flex-direction:column; gap:8px; }
+  .segment-row { display:flex; align-items:center; gap:10px; background:var(--bg-panel); border:1.5px solid var(--border); border-radius:12px; padding:8px 10px; }
+  .seg-color { width:16px; height:16px; border-radius:50%; flex-shrink:0; }
+  .seg-label-input { flex:1; background:transparent; border:none; color:var(--text); font-size:14px; padding:6px 4px; min-width:0; }
+  .seg-label-input:focus { outline:none; background:var(--bg-panel-2); border-radius:6px; }
+  .seg-prob-wrap { display:flex; align-items:center; gap:4px; color:var(--text-muted); font-size:13px; }
+  .seg-prob-input { width:52px; background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:8px; color:var(--text); padding:6px; text-align:center; }
+  .seg-delete { background:none; border:none; cursor:pointer; font-size:15px; opacity:.7; }
+  .seg-delete:hover { opacity:1; }
+  .palette-section { margin-top:26px; padding-top:22px; border-top:1.5px solid var(--border); }
+  .palette-grid { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 16px; }
+  .palette-swatch { display:flex; flex-direction:column; align-items:center; gap:6px; background:var(--bg-panel); border:1.5px solid var(--border); border-radius:12px; padding:8px 10px; }
+  .palette-swatch span { font-size:11px; color:var(--text-muted); font-weight:600; }
+  .palette-swatch input[type="color"] { width:40px; height:30px; border:none; border-radius:8px; padding:0; background:none; cursor:pointer; }
+  .palette-swatch input[type="color"]::-webkit-color-swatch-wrapper { padding:0; }
+  .palette-swatch input[type="color"]::-webkit-color-swatch { border:none; border-radius:8px; }
+  .palette-actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+  .panel-head h3 { font-size:16px; }
+  .table-wrap { background:var(--bg-panel); border:1.5px solid var(--border); border-radius:16px; overflow:hidden; overflow-x:auto; }
+  .data-table { width:100%; border-collapse:collapse; font-size:14px; }
+  .data-table th { text-align:left; padding:12px 16px; background:var(--bg-panel-2); color:var(--text-muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+  .data-table td { padding:11px 16px; border-top:1px solid var(--border); white-space:nowrap; }
+  .empty-note { text-align:center; color:var(--text-muted); padding:20px; font-size:13.5px; }
+  .stats-list { display:flex; flex-direction:column; gap:12px; }
+  .stats-row { display:grid; grid-template-columns:100px 1fr 90px; align-items:center; gap:12px; background:var(--bg-panel); border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; }
+  .stats-label { font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .stats-bar { height:10px; background:var(--bg-panel-2); border-radius:6px; overflow:hidden; }
+  .stats-bar-fill { height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius:6px; }
+  .stats-count { font-size:12.5px; color:var(--text-muted); text-align:right; white-space:nowrap; }
+
+  /* ---------- Confetti ---------- */
+  .confetti-container { position:fixed; inset:0; pointer-events:none; z-index:200; overflow:hidden; }
+  .confetti-piece { position:absolute; top:-20px; width:8px; height:14px; opacity:.9; border-radius:2px; animation-name:confettiFall; animation-timing-function:linear; animation-fill-mode:forwards; }
+  @keyframes confettiFall { to { transform:translateY(110vh) rotate(720deg); opacity:.3; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spin-btn { animation:none; }
+    .wheel-svg { transition-duration:.5s !important; }
+    .confetti-piece { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="overlay">
+  <div class="spinner"></div>
+  <p id="loadingText">Đang tải…</p>
+</div>
+
+<main id="authScreen" class="hidden">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-icon">🎡</span>
+      <h1>TAZz Hub</h1>
+      <p class="brand-sub">Vòng Quay May Mắn</p>
+    </div>
+    <form id="authForm">
+      <label class="field">
+        <span>Tên của bạn</span>
+        <input type="text" id="inputName" placeholder="VD: Minh Anh" maxlength="40" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span>Tuổi</span>
+        <input type="number" id="inputAge" placeholder="VD: 20" min="1" max="999" step="1" autocomplete="off" />
+      </label>
+      <p id="authError" class="field-error hidden"></p>
+      <button type="submit" class="btn btn-primary btn-block">Xác nhận</button>
+    </form>
+    <p class="auth-hint">Lần sau vào lại, hệ thống sẽ tự đăng nhập cho bạn.</p>
+  </div>
+</main>
+
+<main id="wheelScreen" class="hidden">
+  <header class="topbar">
+    <div class="user-chip">
+      <span class="user-avatar" id="userAvatar">?</span>
+      <div>
+        <strong id="userName">—</strong><br/>
+        <small id="userAge"></small>
+      </div>
+    </div>
+    <button id="logoutBtn" class="btn btn-ghost btn-sm">Đăng xuất</button>
+  </header>
+
+  <div class="wheel-stage">
+    <div class="wheel-wrap">
+      <div class="wheel-pointer">▼</div>
+      <svg id="wheelSvg" viewBox="0 0 400 400" class="wheel-svg"></svg>
+      <button id="spinBtn" class="spin-btn"><span>QUAY</span></button>
+    </div>
+    <p id="wheelEmptyNote" class="wheel-empty hidden">Admin chưa thiết lập phần quà nào. Quay lại sau nhé!</p>
+  </div>
+
+  <section class="history-panel">
+    <button id="historyToggle" class="history-toggle">Lịch sử quay của bạn <span id="historyCount">(0)</span> ▾</button>
+    <ul id="historyList" class="history-list hidden"></ul>
+  </section>
+</main>
+
+<div id="resultToast" class="result-toast hidden">
+  <span id="resultEmoji">🎉</span>
+  <div>
+    <strong>Chúc mừng!</strong>
+    <p>Bạn nhận được: <span id="resultLabel">—</span></p>
+  </div>
+  <button id="resultClose" class="result-close">×</button>
+</div>
+
+<main id="adminScreen" class="hidden">
+  <header class="topbar">
+    <div class="user-chip">
+      <span class="user-avatar admin">⚙️</span>
+      <div>
+        <strong>TAZz Hub Admin</strong><br/>
+        <small>Bảng điều khiển</small>
+      </div>
+    </div>
+    <button id="adminExitBtn" class="btn btn-ghost btn-sm">Thoát admin</button>
+  </header>
+
+  <nav class="admin-tabs">
+    <button class="admin-tab active" data-tab="config">🎯 Cấu hình vòng quay</button>
+    <button class="admin-tab" data-tab="accounts">👥 Tài khoản</button>
+    <button class="admin-tab" data-tab="stats">📊 Thống kê</button>
+  </nav>
+
+  <section id="tabConfig" class="admin-panel">
+    <div class="admin-grid">
+      <div class="admin-col">
+        <h3>Thêm phần quà mới</h3>
+        <form id="segmentForm" class="segment-form">
+          <input type="text" id="segLabelInput" placeholder="Tên phần quà (VD: Mèo)" maxlength="24" />
+          <input type="number" id="segProbInput" placeholder="Xác suất %" min="1" max="100" step="1" />
+          <button type="submit" class="btn btn-primary">+ Thêm</button>
+        </form>
+        <p id="segFormError" class="field-error hidden"></p>
+        <div class="prob-summary" id="probSummary"></div>
+        <div id="segmentList" class="segment-list"></div>
+      </div>
+      <div class="admin-col admin-col-preview">
+        <h3>Xem trước</h3>
+        <div class="wheel-wrap wheel-wrap-sm">
+          <div class="wheel-pointer">▼</div>
+          <svg id="previewSvg" viewBox="0 0 400 400" class="wheel-svg"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="palette-section">
+      <h3>🎨 Màu sắc vòng quay</h3>
+      <p class="prob-summary">Đổi màu từng ô — áp dụng ngay cho vòng quay của tất cả người chơi.</p>
+      <div id="paletteGrid" class="palette-grid"></div>
+      <div class="palette-actions">
+        <button type="button" id="paletteResetBtn" class="btn btn-ghost btn-sm">↺ Khôi phục màu mặc định</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tabAccounts" class="admin-panel hidden">
+    <div class="panel-head">
+      <h3>Tài khoản đã tạo (<span id="accountCount">0</span>)</h3>
+      <button id="refreshAccountsBtn" class="btn btn-ghost btn-sm">↻ Làm mới</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Tên</th><th>Tuổi</th><th>Thời gian tạo</th></tr></thead>
+        <tbody id="accountsTbody"></tbody>
+      </table>
+    </div>
+    <p id="accountsEmpty" class="empty-note hidden">Chưa có tài khoản nào được tạo.</p>
+  </section>
+
+  <section id="tabStats" class="admin-panel hidden">
+    <div class="panel-head">
+      <h3>Thống kê lượt quay (<span id="totalSpins">0</span> lượt)</h3>
+    </div>
+    <div id="statsList" class="stats-list"></div>
+    <p id="statsEmpty" class="empty-note hidden">Chưa có lượt quay nào.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SEG_KEY = 'wheel_segments';
+  const ACC_KEY = 'accounts';
+  const STATS_KEY = 'spin_stats';
+  const CUR_KEY = 'current_account';
+  const PALETTE_KEY = 'wheel_palette';
+
+  const DEFAULT_SEGMENTS = [
+    { id:'s1', label:'Mèo', probability:25 },
+    { id:'s2', label:'Chó', probability:20 },
+    { id:'s3', label:'Gà',  probability:20 },
+    { id:'s4', label:'Vịt', probability:15 },
+    { id:'s5', label:'Thỏ', probability:12 },
+    { id:'s6', label:'Gấu', probability:8 }
+  ];
+
+  const DEFAULT_PALETTE = ['#7C5CFF','#FFB020','#FF4D94','#34D3C7','#5CD6FF','#FF7A5C','#B36CFF','#FFD84D'];
+  // Bảng màu đang dùng cho vòng quay — có thể đổi trong tab "Cấu hình vòng quay" của admin.
+  let activePalette = DEFAULT_PALETTE.slice();
+  function normalizePalette(pal) {
+    return (Array.isArray(pal) && pal.length > 0) ? pal : DEFAULT_PALETTE.slice();
+  }
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  async function storageGet(key, shared=false) {
+    try {
+      const res = await window.storage.get(key, shared);
+      return res ? JSON.parse(res.value) : null;
+    } catch (e) { return null; }
+  }
+  async function storageSet(key, value, shared=false) {
+    try { await window.storage.set(key, JSON.stringify(value), shared); return true; }
+    catch (e) { console.error('storage set failed', key, e); return false; }
+  }
+  async function storageDelete(key, shared=false) {
+    try { await window.storage.delete(key, shared); } catch (e) { /* may not exist */ }
+  }
+
+  function uid(prefix) {
+    return prefix + '_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+  }
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = String(str);
+    return d.innerHTML;
+  }
+  function escapeAttr(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  }
+  function formatTime(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('vi-VN', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit', year:'numeric' });
+    } catch (e) { return ''; }
+  }
+  function isAdminCred(name, age) {
+    return String(name).trim().toLowerCase() === 'tazz hub admin' && Number(age) === 666;
+  }
+
+  // ---------- State ----------
+  let segments = [];
+  let accounts = [];
+  let currentAccount = null;
+  let isAdmin = false;
+  let isSpinning = false;
+  let wheelRotation = 0;
+  let accountsPollTimer = null;
+  let wheelPollTimer = null;
+
+  function showScreen(id) {
+    ['authScreen','wheelScreen','adminScreen'].forEach(s => {
+      $('#' + s).classList.toggle('hidden', s !== id);
+    });
+  }
+  function showLoading(text) {
+    $('#loadingText').textContent = text || 'Đang tải…';
+    $('#loadingOverlay').classList.remove('hidden');
+  }
+  function hideLoading() { $('#loadingOverlay').classList.add('hidden'); }
+
+  // ---------- Wheel drawing ----------
+  function polarToCartesian(cx, cy, r, angleDeg) {
+    const rad = (angleDeg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+  function describeSlice(cx, cy, r, startAngle, endAngle) {
+    const start = polarToCartesian(cx, cy, r, endAngle);
+    const end = polarToCartesian(cx, cy, r, startAngle);
+    const largeArcFlag = (endAngle - startAngle) <= 180 ? '0' : '1';
+    return `M ${cx} ${cy} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
+  }
+
+  function renderWheelSvg(svgEl, segs) {
+    const cx = 200, cy = 200, r = 190;
+    while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+
+    if (!segs || segs.length === 0) {
+      const c = document.createElementNS(SVG_NS,'circle');
+      c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.setAttribute('r',r);
+      c.setAttribute('fill','#1E2247'); c.setAttribute('stroke','#2E3266'); c.setAttribute('stroke-width','3');
+      svgEl.appendChild(c);
+      return;
+    }
+
+    const n = segs.length;
+
+    if (n === 1) {
+      const c = document.createElementNS(SVG_NS,'circle');
+      c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.setAttribute('r',r);
+      c.setAttribute('fill', activePalette[0]);
+      svgEl.appendChild(c);
+      const t = document.createElementNS(SVG_NS,'text');
+      t.setAttribute('x',cx); t.setAttribute('y',cy);
+      t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','middle');
+      t.setAttribute('font-size','20'); t.setAttribute('font-family',"'Be Vietnam Pro',sans-serif");
+      t.setAttribute('font-weight','700'); t.setAttribute('fill','#0E1024');
+      t.textContent = segs[0].label;
+      svgEl.appendChild(t);
+    } else {
+      const segAngle = 360 / n;
+      const fontSize = n > 10 ? 11 : (n > 6 ? 13 : 15);
+      segs.forEach((seg, i) => {
+        const startAngle = i * segAngle, endAngle = (i + 1) * segAngle, midAngle = startAngle + segAngle / 2;
+        const color = activePalette[i % activePalette.length];
+
+        const path = document.createElementNS(SVG_NS,'path');
+        path.setAttribute('d', describeSlice(cx, cy, r, startAngle, endAngle));
+        path.setAttribute('fill', color);
+        path.setAttribute('stroke', '#0E1024');
+        path.setAttribute('stroke-width', '2');
+        svgEl.appendChild(path);
+
+        const text = document.createElementNS(SVG_NS,'text');
+        text.setAttribute('x', cx);
+        text.setAttribute('y', cy - r * 0.62);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'middle');
+        text.setAttribute('font-size', fontSize);
+        text.setAttribute('font-family', "'Be Vietnam Pro', sans-serif");
+        text.setAttribute('font-weight', '700');
+        text.setAttribute('fill', '#0E1024');
+        text.setAttribute('transform', `rotate(${midAngle} ${cx} ${cy})`);
+        text.textContent = seg.label.length > 12 ? seg.label.slice(0,11) + '…' : seg.label;
+        svgEl.appendChild(text);
+      });
+    }
+
+    const hub = document.createElementNS(SVG_NS,'circle');
+    hub.setAttribute('cx', cx); hub.setAttribute('cy', cy); hub.setAttribute('r', '38');
+    hub.setAttribute('fill', '#171A38'); hub.setAttribute('stroke', '#7C5CFF'); hub.setAttribute('stroke-width', '4');
+    svgEl.appendChild(hub);
+  }
+
+  function pickWeightedSegment(segs) {
+    const total = segs.reduce((s,x) => s + Number(x.probability || 0), 0);
+    if (total <= 0) return segs[0];
+    let rand = Math.random() * total;
+    for (const seg of segs) {
+      const p = Number(seg.probability || 0);
+      if (rand < p) return seg;
+      rand -= p;
+    }
+    return segs[segs.length - 1];
+  }
+
+  function spawnConfetti() {
+    const container = document.createElement('div');
+    container.className = 'confetti-container';
+    document.body.appendChild(container);
+    for (let i = 0; i < 36; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-piece';
+      piece.style.left = (Math.random()*100) + 'vw';
+      piece.style.background = activePalette[i % activePalette.length];
+      piece.style.animationDelay = (Math.random()*0.4) + 's';
+      piece.style.animationDuration = (2.2 + Math.random()*1.2) + 's';
+      container.appendChild(piece);
+    }
+    setTimeout(() => container.remove(), 3800);
+  }
+
+  async function handleSpin() {
+    if (isSpinning || !segments || segments.length === 0) return;
+    isSpinning = true;
+    $('#spinBtn').disabled = true;
+    $('#resultToast').classList.add('hidden');
+
+    const winner = pickWeightedSegment(segments);
+    const n = segments.length;
+    const segAngle = 360 / n;
+    const winnerIndex = segments.findIndex(s => s.id === winner.id);
+    const jitter = (Math.random() - 0.5) * segAngle * 0.6;
+    const targetCenter = ((winnerIndex*segAngle + segAngle/2 + jitter) % 360 + 360) % 360;
+    const targetMod = ((360 - targetCenter) % 360 + 360) % 360;
+    const currentMod = ((wheelRotation % 360) + 360) % 360;
+    const deltaNeeded = ((targetMod - currentMod) % 360 + 360) % 360;
+    const extraSpins = 6;
+    wheelRotation += deltaNeeded + extraSpins*360;
+
+    const svg = $('#wheelSvg');
+    svg.style.transition = 'transform 4.6s cubic-bezier(0.13,0.72,0.14,1)';
+    svg.style.transform = `rotate(${wheelRotation}deg)`;
+
+    await new Promise(res => setTimeout(res, 4700));
+
+    isSpinning = false;
+    $('#spinBtn').disabled = false;
+    showSpinResult(winner);
+    recordSpin(winner);
+  }
+
+  function showSpinResult(winner) {
+    $('#resultLabel').textContent = winner.label;
+    $('#resultToast').classList.remove('hidden');
+    spawnConfetti();
+  }
+
+  async function recordSpin(winner) {
+    if (currentAccount) {
+      const histKey = 'spin_history:' + currentAccount.id;
+      const hist = (await storageGet(histKey, false)) || [];
+      hist.unshift({ label: winner.label, at: new Date().toISOString() });
+      if (hist.length > 20) hist.length = 20;
+      await storageSet(histKey, hist, false);
+      renderHistory(hist);
+    }
+    const stats = (await storageGet(STATS_KEY, true)) || {};
+    stats[winner.label] = (stats[winner.label] || 0) + 1;
+    stats.__total = (stats.__total || 0) + 1;
+    await storageSet(STATS_KEY, stats, true);
+  }
+
+  function renderHistory(hist) {
+    $('#historyCount').textContent = '(' + hist.length + ')';
+    const list = $('#historyList');
+    list.innerHTML = hist.length
+      ? hist.map(h => `<li><span>${escapeHtml(h.label)}</span><time>${formatTime(h.at)}</time></li>`).join('')
+      : '<li class="empty">Chưa có lượt quay nào.</li>';
+  }
+
+  // ---------- Auth ----------
+  function resetAuthForm() {
+    $('#inputName').value = '';
+    $('#inputAge').value = '';
+    $('#authError').classList.add('hidden');
+  }
+  function showAuthError(msg) {
+    $('#authError').textContent = msg;
+    $('#authError').classList.remove('hidden');
+  }
+
+  $('#authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nameRaw = $('#inputName').value.trim();
+    const ageRaw = Math.round(Number($('#inputAge').value));
+    $('#authError').classList.add('hidden');
+
+    if (!nameRaw) return showAuthError('Vui lòng nhập tên.');
+    if (!ageRaw || ageRaw < 1 || ageRaw > 999) return showAuthError('Tuổi không hợp lệ.');
+
+    showLoading('Đang chuẩn bị vòng quay cho bạn…');
+    await new Promise(r => setTimeout(r, 900));
+
+    if (isAdminCred(nameRaw, ageRaw)) {
+      currentAccount = { id:'admin', name:nameRaw, age:ageRaw };
+      await storageSet(CUR_KEY, currentAccount, false);
+      hideLoading();
+      await enterAdmin();
+      return;
+    }
+
+    // Lấy lại danh sách tài khoản mới nhất từ bộ nhớ dùng chung ngay trước khi ghi,
+    // để không ghi đè/làm mất tài khoản mà người khác vừa tạo cùng lúc (do dùng bản cũ trong bộ nhớ).
+    accounts = (await storageGet(ACC_KEY, true)) || [];
+    const existing = accounts.find(a => a.name.trim().toLowerCase() === nameRaw.toLowerCase());
+    if (existing) {
+      existing.age = ageRaw;
+      currentAccount = existing;
+    } else {
+      currentAccount = { id: uid('acc'), name: nameRaw, age: ageRaw, createdAt: new Date().toISOString() };
+      accounts.push(currentAccount);
+    }
+    await storageSet(ACC_KEY, accounts, true);
+    await storageSet(CUR_KEY, currentAccount, false);
+
+    hideLoading();
+    await enterWheel();
+  });
+
+  $('#logoutBtn').addEventListener('click', async () => {
+    currentAccount = null;
+    isAdmin = false;
+    stopWheelPolling();
+    await storageDelete(CUR_KEY, false);
+    resetAuthForm();
+    showScreen('authScreen');
+  });
+
+  $('#adminExitBtn').addEventListener('click', async () => {
+    currentAccount = null;
+    isAdmin = false;
+    stopAccountsPolling();
+    await storageDelete(CUR_KEY, false);
+    resetAuthForm();
+    showScreen('authScreen');
+  });
+
+  // ---------- Wheel screen ----------
+  async function enterWheel() {
+    isAdmin = false;
+    stopAccountsPolling();
+    $('#userName').textContent = currentAccount.name;
+    $('#userAge').textContent = currentAccount.age + ' tuổi';
+    $('#userAvatar').textContent = currentAccount.name.charAt(0).toUpperCase();
+
+    segments = (await storageGet(SEG_KEY, true)) || DEFAULT_SEGMENTS;
+    activePalette = normalizePalette(await storageGet(PALETTE_KEY, true));
+    wheelRotation = 0;
+    const svg = $('#wheelSvg');
+    svg.style.transition = 'none';
+    svg.style.transform = 'rotate(0deg)';
+    renderWheelSvg(svg, segments);
+    $('#wheelEmptyNote').classList.toggle('hidden', segments.length > 0);
+    $('#spinBtn').disabled = segments.length === 0;
+
+    const hist = (await storageGet('spin_history:' + currentAccount.id, false)) || [];
+    renderHistory(hist);
+
+    showScreen('wheelScreen');
+    startWheelPolling();
+  }
+
+  // Giữ vòng quay đồng bộ với thay đổi của admin (phần quà + màu sắc) trong lúc
+  // người chơi đang đứng ở màn hình vòng quay, không cần tải lại trang.
+  function startWheelPolling() {
+    stopWheelPolling();
+    wheelPollTimer = setInterval(refreshWheelFromServer, 5000);
+    document.addEventListener('visibilitychange', handleWheelVisibility);
+  }
+  function stopWheelPolling() {
+    if (wheelPollTimer) clearInterval(wheelPollTimer);
+    wheelPollTimer = null;
+    document.removeEventListener('visibilitychange', handleWheelVisibility);
+  }
+  function handleWheelVisibility() {
+    if (document.visibilityState === 'visible') refreshWheelFromServer();
+  }
+  async function refreshWheelFromServer() {
+    if (isSpinning) return; // không thay đổi vòng quay khi đang quay dở
+    const [freshSegs, freshPalette] = await Promise.all([
+      storageGet(SEG_KEY, true),
+      storageGet(PALETTE_KEY, true)
+    ]);
+    const newSegs = freshSegs || DEFAULT_SEGMENTS;
+    const newPalette = normalizePalette(freshPalette);
+    const changed = JSON.stringify(newSegs) !== JSON.stringify(segments) ||
+                     JSON.stringify(newPalette) !== JSON.stringify(activePalette);
+    if (!changed) return;
+    segments = newSegs;
+    activePalette = newPalette;
+    renderWheelSvg($('#wheelSvg'), segments);
+    $('#wheelEmptyNote').classList.toggle('hidden', segments.length > 0);
+    $('#spinBtn').disabled = segments.length === 0;
+  }
+
+  $('#spinBtn').addEventListener('click', handleSpin);
+  $('#resultClose').addEventListener('click', () => $('#resultToast').classList.add('hidden'));
+  $('#historyToggle').addEventListener('click', () => $('#historyList').classList.toggle('hidden'));
+
+  // ---------- Admin screen ----------
+  async function enterAdmin() {
+    isAdmin = true;
+    $$('.admin-tab').forEach((b,i) => b.classList.toggle('active', i === 0));
+    $('#tabConfig').classList.remove('hidden');
+    $('#tabAccounts').classList.add('hidden');
+    $('#tabStats').classList.add('hidden');
+    stopAccountsPolling();
+    stopWheelPolling();
+
+    segments = (await storageGet(SEG_KEY, true)) || DEFAULT_SEGMENTS;
+    activePalette = normalizePalette(await storageGet(PALETTE_KEY, true));
+    renderSegmentList();
+    renderPaletteEditor();
+    renderWheelSvg($('#previewSvg'), segments);
+
+    showScreen('adminScreen');
+  }
+
+  $$('.admin-tab').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      $$('.admin-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      $('#tabConfig').classList.toggle('hidden', tab !== 'config');
+      $('#tabAccounts').classList.toggle('hidden', tab !== 'accounts');
+      $('#tabStats').classList.toggle('hidden', tab !== 'stats');
+      if (tab === 'accounts') { await loadAccountsTab(); startAccountsPolling(); }
+      else { stopAccountsPolling(); }
+      if (tab === 'stats') { await loadStatsTab(); }
+    });
+  });
+
+  function renderSegmentList() {
+    const total = segments.reduce((s,x) => s + Number(x.probability||0), 0);
+    $('#probSummary').innerHTML = `Tổng xác suất hiện tại: <strong>${total}%</strong>` +
+      (total !== 100
+        ? ` <span class="prob-note">(hệ thống sẽ tự chuẩn hóa khi quay)</span>`
+        : ` <span class="prob-ok">✓ Vừa đủ 100%</span>`);
+
+    const list = $('#segmentList');
+    if (segments.length === 0) {
+      list.innerHTML = '<p class="empty-note">Chưa có phần quà nào. Thêm phần quà đầu tiên ở trên.</p>';
+      return;
+    }
+    list.innerHTML = segments.map((seg,i) => `
+      <div class="segment-row">
+        <span class="seg-color" style="background:${activePalette[i % activePalette.length]}"></span>
+        <input type="text" class="seg-label-input" value="${escapeAttr(seg.label)}" maxlength="24" data-id="${seg.id}" />
+        <div class="seg-prob-wrap">
+          <input type="number" class="seg-prob-input" value="${seg.probability}" min="1" max="100" data-id="${seg.id}" />
+          <span>%</span>
+        </div>
+        <button type="button" class="seg-delete" data-id="${seg.id}" title="Xóa">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  async function persistSegments() {
+    await storageSet(SEG_KEY, segments, true);
+    renderSegmentList();
+    renderWheelSvg($('#previewSvg'), segments);
+  }
+
+  $('#segmentList').addEventListener('change', async (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    const seg = segments.find(s => s.id === id);
+    if (!seg) return;
+    if (e.target.classList.contains('seg-label-input')) {
+      const v = e.target.value.trim();
+      seg.label = v || seg.label;
+      e.target.value = seg.label;
+    }
+    if (e.target.classList.contains('seg-prob-input')) {
+      let v = Math.round(Number(e.target.value));
+      if (isNaN(v) || v < 1) v = 1;
+      if (v > 100) v = 100;
+      seg.probability = v;
+      e.target.value = v;
+    }
+    await persistSegments();
+  });
+
+  $('#segmentList').addEventListener('click', async (e) => {
+    if (e.target.classList.contains('seg-delete')) {
+      const id = e.target.dataset.id;
+      segments = segments.filter(s => s.id !== id);
+      await persistSegments();
+    }
+  });
+
+  function showSegError(msg) {
+    $('#segFormError').textContent = msg;
+    $('#segFormError').classList.remove('hidden');
+  }
+
+  $('#segmentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const label = $('#segLabelInput').value.trim();
+    const prob = Math.round(Number($('#segProbInput').value));
+    $('#segFormError').classList.add('hidden');
+    if (!label) return showSegError('Vui lòng nhập tên phần quà.');
+    if (!prob || prob < 1 || prob > 100) return showSegError('Xác suất phải từ 1 đến 100.');
+    segments.push({ id: uid('seg'), label, probability: prob });
+    $('#segLabelInput').value = '';
+    $('#segProbInput').value = '';
+    await persistSegments();
+  });
+
+  // ---------- Palette (màu vòng quay) ----------
+  function renderPaletteEditor() {
+    $('#paletteGrid').innerHTML = activePalette.map((color, i) => `
+      <label class="palette-swatch">
+        <span>Màu ${i + 1}</span>
+        <input type="color" class="palette-color-input" value="${color}" data-idx="${i}" />
+      </label>
+    `).join('');
+  }
+
+  async function persistPalette() {
+    await storageSet(PALETTE_KEY, activePalette, true);
+    renderSegmentList();
+    renderWheelSvg($('#previewSvg'), segments);
+  }
+
+  $('#paletteGrid').addEventListener('input', (e) => {
+    if (!e.target.classList.contains('palette-color-input')) return;
+    activePalette[Number(e.target.dataset.idx)] = e.target.value;
+    renderWheelSvg($('#previewSvg'), segments);
+  });
+
+  $('#paletteGrid').addEventListener('change', async (e) => {
+    if (!e.target.classList.contains('palette-color-input')) return;
+    await persistPalette();
+  });
+
+  $('#paletteResetBtn').addEventListener('click', async () => {
+    activePalette = DEFAULT_PALETTE.slice();
+    renderPaletteEditor();
+    await persistPalette();
+  });
+
+  async function loadAccountsTab() {
+    accounts = (await storageGet(ACC_KEY, true)) || [];
+    renderAccountsTable();
+  }
+  function renderAccountsTable() {
+    $('#accountCount').textContent = accounts.length;
+    const sorted = [...accounts].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    $('#accountsTbody').innerHTML = sorted.map(a => `
+      <tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(String(a.age))}</td><td>${formatTime(a.createdAt)}</td></tr>
+    `).join('');
+    $('#accountsEmpty').classList.toggle('hidden', accounts.length > 0);
+  }
+  function startAccountsPolling() {
+    stopAccountsPolling();
+    accountsPollTimer = setInterval(loadAccountsTab, 5000);
+  }
+  function stopAccountsPolling() {
+    if (accountsPollTimer) clearInterval(accountsPollTimer);
+    accountsPollTimer = null;
+  }
+  $('#refreshAccountsBtn').addEventListener('click', loadAccountsTab);
+
+  async function loadStatsTab() {
+    const stats = (await storageGet(STATS_KEY, true)) || {};
+    const total = stats.__total || 0;
+    $('#totalSpins').textContent = total;
+    const entries = Object.entries(stats).filter(([k]) => k !== '__total').sort((a,b) => b[1]-a[1]);
+    $('#statsEmpty').classList.toggle('hidden', entries.length > 0);
+    $('#statsList').innerHTML = entries.map(([label,count]) => {
+      const pct = total ? Math.round(count/total*100) : 0;
+      return `<div class="stats-row">
+        <span class="stats-label">${escapeHtml(label)}</span>
+        <div class="stats-bar"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+        <span class="stats-count">${count} (${pct}%)</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ---------- Keyboard shortcut: Ctrl+Shift+A toggles admin (giữ nguyên như cũ) ----------
+  document.addEventListener('keydown', async (e) => {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+      e.preventDefault();
+      if (!isAdmin) {
+        await enterAdmin();
+      } else if (currentAccount && !isAdminCred(currentAccount.name, currentAccount.age)) {
+        await enterWheel();
+      } else {
+        isAdmin = false;
+        stopAccountsPolling();
+        stopWheelPolling();
+        showScreen('authScreen');
+      }
+    }
+  });
+
+  // ---------- Keyboard shortcut phụ: gõ lần lượt các phím số 1→9 để mở admin ----------
+  // Gõ âm thầm, không hiện gì lên màn hình lúc đang gõ; gõ đúng thứ tự sẽ tự mở menu 2 (admin).
+  // Đổi mảng ADMIN_CODE bên dưới nếu muốn dùng dãy số khác (chỉ dùng số 1-9).
+  const ADMIN_CODE = ['1','2','3','4','5','6','7','8','9'];
+  let adminCodeProgress = 0;
+  document.addEventListener('keydown', async (e) => {
+    if (e.key === ADMIN_CODE[adminCodeProgress]) {
+      adminCodeProgress++;
+      if (adminCodeProgress === ADMIN_CODE.length) {
+        adminCodeProgress = 0;
+        if (!isAdmin) await enterAdmin();
+      }
+    } else {
+      adminCodeProgress = (e.key === ADMIN_CODE[0]) ? 1 : 0;
+    }
+  });
+
+  // ---------- Init ----------
+  async function initApp() {
+    let segs = await storageGet(SEG_KEY, true);
+    if (!segs) {
+      segs = DEFAULT_SEGMENTS;
+      await storageSet(SEG_KEY, segs, true);
+    }
+    segments = segs;
+    activePalette = normalizePalette(await storageGet(PALETTE_KEY, true));
+    accounts = (await storageGet(ACC_KEY, true)) || [];
+    currentAccount = await storageGet(CUR_KEY, false);
+
+    if (currentAccount && isAdminCred(currentAccount.name, currentAccount.age)) {
+      await enterAdmin();
+    } else if (currentAccount) {
+      await enterWheel();
+    } else {
+      showScreen('authScreen');
+    }
+    hideLoading();
+  }
+
+  document.addEventListener('DOMContentLoaded', initApp);
+})();
+</script>
+</body>
+</html>
